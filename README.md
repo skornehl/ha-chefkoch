@@ -5,6 +5,7 @@
 [![Home Assistant 2026.1+](https://img.shields.io/badge/Home%20Assistant-2026.1%2B-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Checks](https://img.shields.io/github/actions/workflow/status/skornehl/ha-chefkoch/validate.yml?branch=main&style=for-the-badge&label=checks)](https://github.com/skornehl/ha-chefkoch/actions/workflows/validate.yml)
 [![License](https://img.shields.io/github/license/skornehl/ha-chefkoch?style=for-the-badge&color=9333EA)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-yellow?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/skornehl)
 
 Your saved [chefkoch.de](https://www.chefkoch.de) recipes (Kochbuch) in Home
 Assistant, plus a **cooking mode**: ingredients first, then one step at a
@@ -50,3 +51,7 @@ steps). The token is stored in the config entry only.
 ## License
 
 MIT
+
+## Support
+
+If this saves you time, you can [buy me a coffee](https://buymeacoffee.com/skornehl).
