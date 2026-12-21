@@ -48,6 +48,21 @@ browse:
         number:
           min: 1
           max: 24
+ingredients:
+  fields:
+    page:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    per_page:
+      default: 18
+      selector:
+        number:
+          min: 1
+          max: 24
 add_ingredients_to_list:
   fields:
     entity_id:
@@ -55,3 +70,7 @@ add_ingredients_to_list:
       selector:
         entity:
           domain: todo
+    items:
+      example: "[0, 2, 5]"
+      selector:
+        object:

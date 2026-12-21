@@ -11,10 +11,11 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 
-from .api import ChefkochError, recipe_id_from
-from .browse import LETTERS, Browser
+from .api import ChefkochError, Recipe, is_header, recipe_id_from
+from .browse import LETTERS, Browser, ingredient_page
 from .const import (
     ATTR_ENTITY_ID,
+    ATTR_ITEMS,
     ATTR_LETTER,
     ATTR_LIMIT,
     ATTR_PAGE,
@@ -59,6 +60,13 @@ def _data(hass: HomeAssistant) -> ChefkochData:
     if not entries:
         raise ServiceValidationError("Chefkoch ist nicht eingerichtet")
     return entries[0].runtime_data
+
+
+def _loaded(hass: HomeAssistant) -> Recipe:
+    recipe = _data(hass).session.recipe
+    if not recipe:
+        raise ServiceValidationError("Kein Rezept geladen")
+    return recipe
 
 
 def _register_services(hass: HomeAssistant) -> None:
@@ -109,17 +117,22 @@ def _register_services(hass: HomeAssistant) -> None:
                 raise HomeAssistantError(str(err)) from err
         return data.browser.cookbook(own, page, size, call.data.get(ATTR_LETTER))
 
-    async def add_ingredients(call: ServiceCall) -> None:
-        data = _data(hass)
-        recipe = data.session.recipe
-        if not recipe:
-            raise ServiceValidationError("Kein Rezept geladen")
-        for item in recipe.ingredients:
-            if not item.strip() or item.startswith("—"):
+    async def ingredients(call: ServiceCall) -> ServiceResponse:
+        recipe = _loaded(hass)
+        return ingredient_page(recipe, call.data[ATTR_PAGE], call.data[ATTR_PER_PAGE])
+
+    async def add_ingredients(call: ServiceCall) -> ServiceResponse:
+        recipe = _loaded(hass)
+        chosen = call.data.get(ATTR_ITEMS)
+        added = 0
+        for index, item in enumerate(recipe.ingredients):
+            if not item.strip() or is_header(item) or (chosen is not None and index not in chosen):
                 continue
             await hass.services.async_call(
                 "todo", "add_item", {"item": item}, target={"entity_id": call.data[ATTR_ENTITY_ID]}, blocking=True
             )
+            added += 1
+        return {"added": added}
 
     hass.services.async_register(
         DOMAIN,
@@ -159,7 +172,25 @@ def _register_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        "ingredients",
+        ingredients,
+        schema=vol.Schema(
+            {
+                vol.Optional(ATTR_PAGE, default=1): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional(ATTR_PER_PAGE, default=18): vol.All(vol.Coerce(int), vol.Range(1, 24)),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         "add_ingredients_to_list",
         add_ingredients,
-        schema=vol.Schema({vol.Required(ATTR_ENTITY_ID): cv.entity_ids}),
+        schema=vol.Schema(
+            {
+                vol.Required(ATTR_ENTITY_ID): cv.entity_ids,
+                vol.Optional(ATTR_ITEMS): vol.All(cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=0))]),
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
     )

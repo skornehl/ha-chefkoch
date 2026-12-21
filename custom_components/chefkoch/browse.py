@@ -13,10 +13,11 @@ import time
 from typing import Any
 import unicodedata
 
-from .api import ChefkochClient, ChefkochError, SavedRecipe
+from .api import ChefkochClient, ChefkochError, Recipe, SavedRecipe, is_header
 
 PIECE_BYTES = 48
 TITLE_PIECES = 2
+INGREDIENT_PIECES = 2
 OTHER = "#"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" + OTHER
 # Chefkoch finds thousands of recipes for a common word; nobody pages that far.
@@ -99,6 +100,28 @@ def _item(recipe: SavedRecipe, own: bool) -> dict[str, Any]:
         "minutes": recipe.preparation_time,
         "rating": round(recipe.rating, 1) if recipe.rating else None,
         "own": own,
+    }
+
+
+def ingredient_page(recipe: Recipe, page: int, size: int) -> dict[str, Any]:
+    """A page of the ingredients; ``i`` is what ``add_ingredients_to_list`` takes in ``items``."""
+    total = len(recipe.ingredients)
+    pages = max(1, -(-total // size))
+    page = min(page, pages)
+    shown = list(enumerate(recipe.ingredients))[(page - 1) * size : page * size]
+    return {
+        "id": recipe.id,
+        "servings": recipe.servings,
+        "page": page,
+        "pages": pages,
+        "items": [
+            {
+                "i": index,
+                "header": is_header(line),
+                "text": pieces(screen_text(line).strip("— "))[:INGREDIENT_PIECES],
+            }
+            for index, line in shown
+        ],
     }
 
 

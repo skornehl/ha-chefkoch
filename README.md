@@ -28,7 +28,9 @@ needs the token the website sends after you log in.
 Services: `chefkoch.load_recipe` (id, Chefkoch link or search term - own
 Kochbuch first), `chefkoch.search` (returns results, marks `im_kochbuch`),
 `chefkoch.browse` (one page of the Kochbuch or of a search, see below),
-`chefkoch.add_ingredients_to_list` (to any to-do list).
+`chefkoch.ingredients` (one page of the loaded recipe's ingredients),
+`chefkoch.add_ingredients_to_list` (to any to-do list; all, or only the
+numbers in `items`, as `chefkoch.ingredients` gives them in `i`).
 
 ### `chefkoch.browse`: pages for a small screen
 
