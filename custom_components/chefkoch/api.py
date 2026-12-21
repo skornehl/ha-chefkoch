@@ -31,6 +31,15 @@ MINUTES_RE = re.compile(
 )
 _WORDS = {"½": 0.5, "¼": 0.25, "¾": 0.75, "anderthalb": 1.5, "eineinhalb": 1.5}
 
+# A longer step is split at the end of a sentence: read from the stove, and drawn whole on a small screen.
+MAX_STEP = 500
+# A full stop after these ends no sentence ("z. B. Butter", "20 Min. Ruhezeit").
+_SENTENCE_RE = re.compile(
+    r"(?<!\bca\.)(?<!\bz\.)(?<!\bB\.)(?<!\bbzw\.)(?<!\bevtl\.)(?<!\bggf\.)(?<!\bMin\.)(?<!\bStd\.)(?<!\bmin\.)"
+    r"(?<!\bPck\.)(?<!\bPkg\.)(?<!\bgem\.)(?<!\bgestr\.)(?<!\bggfs\.)(?<!\binkl\.)(?<!\bNr\.)"
+    r"(?<=[.!?])\s+(?=[A-ZÄÖÜ„\"(\d])"
+)
+
 
 class ChefkochError(Exception):
     """API unreachable or unexpected answer."""
@@ -138,6 +147,28 @@ def _format_amount(amount: float | None) -> str:
     return f"{amount:g}".replace(".", ",")
 
 
+def split_step(text: str, limit: int = MAX_STEP) -> list[str]:
+    """The step in as few parts of whole sentences as ``limit`` allows, about equally long."""
+    if len(text) <= limit:
+        return [text]
+    parts: list[str] = []
+    rest = _SENTENCE_RE.split(text)
+    while rest:
+        # Aim at the length the parts still to come have when they are even, so the last one is no leftover.
+        left = len(" ".join(rest))
+        aim = left / -(-left // limit)
+        part = rest.pop(0)
+        while rest:
+            joined = f"{part} {rest[0]}"
+            # Take a sentence while that brings the part nearer to the aim, never beyond the limit.
+            if len(joined) > limit or len(joined) - aim > aim - len(part):
+                break
+            part = joined
+            rest.pop(0)
+        parts.append(part)
+    return parts
+
+
 def parse_recipe(data: dict[str, Any]) -> Recipe:
     ingredients: list[str] = []
     for group in data.get("ingredientGroups") or []:
@@ -157,7 +188,7 @@ def parse_recipe(data: dict[str, Any]) -> Recipe:
                 ingredients.append(line)
     text = (data.get("instructions") or "").replace("\r", "")
     steps = [re.sub(r"\s+", " ", s).strip() for s in re.split(r"\n\s*\n", text)]
-    steps = [s for s in steps if s]
+    steps = [part for step in steps if step for part in split_step(step)]
     return Recipe(
         id=str(data["id"]),
         title=data.get("title", ""),

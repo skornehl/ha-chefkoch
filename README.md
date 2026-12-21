@@ -22,7 +22,7 @@ needs the token the website sends after you log in.
 | `sensor.chefkoch_kochbuch` | number of saved recipes (attribute `rezepte`: id + title, not recorded) |
 | `select.chefkoch_rezept_auswahlen` | pick a saved recipe → it is loaded for cooking |
 | `sensor.chefkoch_rezept` | loaded recipe: portions, times, `zutaten`, `schritte`, picture |
-| `sensor.chefkoch_kochschritt` | `Zutaten` or `Schritt 2/6`, attribute `text`, `timer_minuten` (longest duration mentioned) |
+| `sensor.chefkoch_kochschritt` | `Zutaten` or `Schritt 2/6`, attribute `text`, `timer_minuten` (longest duration mentioned) and, for a screen that cuts texts at 48 bytes, the same text in pieces (`text_stuecke`) |
 | buttons | Weiter, Zurück, Zu den Zutaten, Kochen beenden, Kochbuch aktualisieren |
 
 Services: `chefkoch.load_recipe` (id, Chefkoch link or search term - own
@@ -58,6 +58,9 @@ Every step change fires the event **`chefkoch_step`** with `title`, `label`,
 `text`, `step`, `total`, `timer_minutes`, `last` - use it to show the step on
 a screen (e.g. a Tessera alert with "Weiter"/"Zurück" buttons) or to start a
 timer.
+
+Steps longer than 500 characters are split at the end of a sentence, so each
+part fits a screen and can be read from the stove.
 
 ## Setup: the token
 

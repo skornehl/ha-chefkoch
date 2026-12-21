@@ -27,7 +27,7 @@ def listed(number: int, title: str) -> dict[str, Any]:
     }
 
 
-def details(number: int) -> dict[str, Any]:
+def details(number: int, instructions: str) -> dict[str, Any]:
     return {
         **listed(number, "Testsuppe"),
         "servings": 4,
@@ -41,7 +41,7 @@ def details(number: int) -> dict[str, Any]:
                 ],
             }
         ],
-        "instructions": "Kartoffeln schälen.\r\n\r\nAlles 20 bis 25 Minuten kochen.",
+        "instructions": instructions,
     }
 
 
@@ -51,6 +51,7 @@ class FakeChefkoch:
     def __init__(self) -> None:
         self.saved = [listed(i, title) for i, title in enumerate(TITLES, 1)]
         self.online = [listed(5, "Kartoffelsuppe")] + [listed(i, f"Suppe {i}") for i in range(100, 170)]
+        self.instructions = "Kartoffeln schälen.\r\n\r\nAlles 20 bis 25 Minuten kochen."
         self.fail = False
         self.requests: list[tuple[str, dict[str, Any] | None]] = []
 
@@ -62,7 +63,7 @@ class FakeChefkoch:
             raise ChefkochError("Chefkoch nicht erreichbar")
         if path == "/recipes":
             return self._part([{"recipe": r} for r in self.online], params)
-        return details(int(path.rsplit("/", 1)[1]))
+        return details(int(path.rsplit("/", 1)[1]), self.instructions)
 
     @staticmethod
     def _part(results: list[dict[str, Any]], params: dict[str, Any]) -> dict[str, Any]:
