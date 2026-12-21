@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ChefkochAuthError, ChefkochClient, ChefkochError, Recipe, SavedRecipe, step_minutes
+from .browse import pieces, screen_text
 from .const import CONF_TOKEN, COOKBOOK_SCAN_HOURS, DOMAIN, EVENT_STEP
 
 _LOGGER = logging.getLogger(__name__)
@@ -93,6 +94,10 @@ class CookingSession:
         if self.step == 0:
             return "\n".join(self.recipe.ingredients)
         return self.recipe.steps[self.step - 1]
+
+    def screen_pieces(self) -> list[str]:
+        """The step's words for a screen that cuts texts at 48 bytes. The ingredients have their own service."""
+        return pieces(screen_text(self.step_text())) if self.step else []
 
     def step_label(self) -> str | None:
         if not self.recipe:

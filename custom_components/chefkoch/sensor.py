@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import ChefkochConfigEntry
 from .api import step_minutes
+from .browse import pieces, screen_text
 from .coordinator import CookbookCoordinator, CookingSession
 
 
@@ -104,7 +105,7 @@ class RecipeSensor(SessionEntity, SensorEntity):
 
 class StepSensor(SessionEntity, SensorEntity):
     _attr_icon = "mdi:format-list-numbered"
-    _unrecorded_attributes = frozenset({"text"})
+    _unrecorded_attributes = frozenset({"text", "text_stuecke", "rezept_stuecke"})
 
     def __init__(self, coordinator, session) -> None:
         super().__init__(coordinator, session, "kochschritt")
@@ -126,4 +127,9 @@ class StepSensor(SessionEntity, SensorEntity):
             "text": text,
             "timer_minuten": step_minutes(text) if s.step else None,
             "letzter_schritt": s.step >= s.total,
+            "rezept_id": s.recipe.id,
+            "portionen": s.recipe.servings,
+            # For a screen that cuts texts at 48 bytes (Tessera): joined they are the text again.
+            "rezept_stuecke": pieces(screen_text(s.recipe.title)),
+            "text_stuecke": s.screen_pieces(),
         }
