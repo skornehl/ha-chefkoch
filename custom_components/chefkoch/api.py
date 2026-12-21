@@ -49,6 +49,7 @@ class SavedRecipe:
     note: str | None
     url: str | None
     image: str | None
+    image_id: str | None = None
 
 
 @dataclass
@@ -81,6 +82,23 @@ def recipe_id_from(value: str) -> str | None:
 
 def image_url(template: str | None, size: str = "crop-960x720") -> str | None:
     return template.replace("<format>", size) if template else None
+
+
+def parse_saved(rec: dict[str, Any], note: str | None = None) -> SavedRecipe | None:
+    """A recipe as the lists (Kochbuch, search) have it; None without an id."""
+    if not rec.get("id"):
+        return None
+    image_id = rec.get("previewImageId") if rec.get("hasImage", True) else None
+    return SavedRecipe(
+        id=str(rec["id"]),
+        title=rec.get("title") or "",
+        preparation_time=rec.get("preparationTime"),
+        rating=(rec.get("rating") or {}).get("rating"),
+        note=note,
+        url=rec.get("siteUrl"),
+        image=image_url(rec.get("previewImageUrlTemplate")),
+        image_id=str(image_id) if image_id else None,
+    )
 
 
 def _number(text: str) -> float:
@@ -196,20 +214,8 @@ class ChefkochClient:
             page = await self.cookbook_page(offset)
             results = page.get("results") or []
             for entry in results:
-                rec = entry.get("recipe") or {}
-                if not rec.get("id"):
-                    continue
-                recipes.append(
-                    SavedRecipe(
-                        id=str(rec["id"]),
-                        title=rec.get("title", ""),
-                        preparation_time=rec.get("preparationTime"),
-                        rating=(rec.get("rating") or {}).get("rating"),
-                        note=entry.get("note"),
-                        url=rec.get("siteUrl"),
-                        image=image_url(rec.get("previewImageUrlTemplate")),
-                    )
-                )
+                if recipe := parse_saved(entry.get("recipe") or {}, entry.get("note")):
+                    recipes.append(recipe)
             offset += len(results)
             if not results or offset >= int(page.get("count") or 0):
                 return recipes
@@ -217,20 +223,24 @@ class ChefkochClient:
     async def recipe(self, recipe_id: str) -> Recipe:
         return parse_recipe(await self._get(f"/recipes/{recipe_id}"))
 
+    async def search_page(
+        self, query: str, offset: int = 0, limit: int = 10
+    ) -> tuple[int, int, list[SavedRecipe]]:
+        """How many recipes the query has, how many this part brought, and those with an id."""
+        data = await self._get("/recipes", {"query": query, "limit": limit, "offset": offset})
+        results = data.get("results") or []
+        found = [r for entry in results if (r := parse_saved(entry.get("recipe") or {}))]
+        return int(data.get("count") or 0), len(results), found
+
     async def search(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
-        data = await self._get("/recipes", {"query": query, "limit": limit})
-        out = []
-        for entry in data.get("results") or []:
-            rec = entry.get("recipe") or {}
-            if not rec.get("id"):
-                continue
-            out.append(
-                {
-                    "id": str(rec.get("id")),
-                    "title": rec.get("title"),
-                    "rating": (rec.get("rating") or {}).get("rating"),
-                    "preparation_time": rec.get("preparationTime"),
-                    "url": rec.get("siteUrl"),
-                }
-            )
-        return out
+        _, _, found = await self.search_page(query, 0, limit)
+        return [
+            {
+                "id": r.id,
+                "title": r.title,
+                "rating": r.rating,
+                "preparation_time": r.preparation_time,
+                "url": r.url,
+            }
+            for r in found
+        ]

@@ -27,7 +27,32 @@ needs the token the website sends after you log in.
 
 Services: `chefkoch.load_recipe` (id, Chefkoch link or search term - own
 Kochbuch first), `chefkoch.search` (returns results, marks `im_kochbuch`),
+`chefkoch.browse` (one page of the Kochbuch or of a search, see below),
 `chefkoch.add_ingredients_to_list` (to any to-do list).
+
+### `chefkoch.browse`: pages for a small screen
+
+Returns one page of the Kochbuch from A to Z (`page`, `per_page`), the page
+where a `letter` starts, or a page of a search (`query`: own recipes first,
+then Chefkoch, up to 200). Made for
+[tessera-chefkoch](https://github.com/skornehl/tessera-chefkoch): texts come
+in pieces of at most 48 bytes, so `title` is a list that you join.
+
+```yaml
+page: 1
+pages: 12
+total: 90
+letters: ABCDEFGHIKLMNOPRSTWZ   # Kochbuch only: letters that have a recipe
+offline: false                  # search only: Chefkoch did not answer, own recipes only
+items:
+  - id: "1140221220253617"
+    title: ["Supersaftiger Apfelkuchen"]
+    letter: S
+    image: "123456"             # https://img.chefkoch-cdn.de/rezepte/<id>/bilder/<image>/crop-360x240/x.jpg
+    minutes: 30
+    rating: 4.6
+    own: true
+```
 
 Every step change fires the event **`chefkoch_step`** with `title`, `label`,
 `text`, `step`, `total`, `timer_minutes`, `last` - use it to show the step on
