@@ -116,6 +116,20 @@
         }
       }
     },
+    "ingredients": {
+      "name": "Get ingredients",
+      "description": "One page of the loaded recipe's ingredients, short enough for a small screen.",
+      "fields": {
+        "page": {
+          "name": "Page",
+          "description": "Which page, from 1"
+        },
+        "per_page": {
+          "name": "Ingredients per page",
+          "description": "How many lines a page has"
+        }
+      }
+    },
     "add_ingredients_to_list": {
       "name": "Add ingredients to list",
       "description": "Add the loaded recipe's ingredients to a to-do list.",
@@ -123,6 +137,10 @@
         "entity_id": {
           "name": "List",
           "description": "To-do list, e.g. the shopping list"
+        },
+        "items": {
+          "name": "Only these",
+          "description": "Numbers of the ingredients to add, as chefkoch.ingredients gives them in i; leave empty for all"
         }
       }
     }

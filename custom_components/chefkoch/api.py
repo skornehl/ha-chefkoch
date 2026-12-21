@@ -139,6 +139,11 @@ def step_minutes(text: str) -> int | None:
     return best
 
 
+def is_header(ingredient: str) -> bool:
+    """Whether a line of the ingredients is the name of a group ("— Teig —")."""
+    return ingredient.startswith("—")
+
+
 def _format_amount(amount: float | None) -> str:
     if not amount:
         return ""

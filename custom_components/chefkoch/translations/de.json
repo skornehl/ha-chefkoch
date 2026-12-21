@@ -116,6 +116,20 @@
         }
       }
     },
+    "ingredients": {
+      "name": "Zutaten holen",
+      "description": "Eine Seite der Zutaten des geladenen Rezepts, kurz genug für ein kleines Display.",
+      "fields": {
+        "page": {
+          "name": "Seite",
+          "description": "Welche Seite, ab 1"
+        },
+        "per_page": {
+          "name": "Zutaten je Seite",
+          "description": "Wie viele Zeilen auf eine Seite kommen"
+        }
+      }
+    },
     "add_ingredients_to_list": {
       "name": "Zutaten auf Einkaufsliste",
       "description": "Schreibt die Zutaten des geladenen Rezepts auf eine To-do-Liste.",
@@ -123,6 +137,10 @@
         "entity_id": {
           "name": "Liste",
           "description": "To-do-Liste, z. B. die Einkaufsliste"
+        },
+        "items": {
+          "name": "Nur diese",
+          "description": "Nummern der Zutaten, wie chefkoch.ingredients sie in i angibt; leer lassen für alle"
         }
       }
     }
