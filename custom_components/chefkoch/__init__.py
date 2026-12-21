@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 
-from .api import ChefkochError, Recipe, is_header, recipe_id_from
+from .api import ChefkochAuthError, ChefkochError, Recipe, is_header, recipe_id_from
 from .browse import LETTERS, Browser, ingredient_page
 from .const import (
     ATTR_ENTITY_ID,
@@ -117,6 +117,24 @@ def _register_services(hass: HomeAssistant) -> None:
                 raise HomeAssistantError(str(err)) from err
         return data.browser.cookbook(own, page, size, call.data.get(ATTR_LETTER))
 
+    async def save_recipe(call: ServiceCall) -> ServiceResponse:
+        data = _data(hass)
+        recipe_id = recipe_id_from(call.data.get(ATTR_RECIPE_ID) or call.data.get(ATTR_URL) or "")
+        if not recipe_id:
+            raise ServiceValidationError("Kein Rezept (recipe_id oder url angeben)")
+        if any(r.id == recipe_id for r in data.coordinator.data or []):
+            return {"id": recipe_id, "new": False}
+        try:
+            await data.coordinator.client.save(recipe_id)
+        except ChefkochAuthError as err:
+            data.coordinator.config_entry.async_start_reauth(hass)
+            raise HomeAssistantError("Chefkoch-Token abgelaufen") from err
+        except ChefkochError as err:
+            raise HomeAssistantError(str(err)) from err
+        # The whole Kochbuch comes again on its own time; who tapped the key has the answer already.
+        hass.async_create_task(data.coordinator.async_request_refresh())
+        return {"id": recipe_id, "new": True}
+
     async def ingredients(call: ServiceCall) -> ServiceResponse:
         recipe = _loaded(hass)
         return ingredient_page(recipe, call.data[ATTR_PAGE], call.data[ATTR_PER_PAGE])
@@ -169,6 +187,18 @@ def _register_services(hass: HomeAssistant) -> None:
             }
         ),
         supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "save_recipe",
+        save_recipe,
+        schema=vol.Schema(
+            {
+                vol.Exclusive(ATTR_RECIPE_ID, "recipe"): cv.string,
+                vol.Exclusive(ATTR_URL, "recipe"): cv.string,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN,

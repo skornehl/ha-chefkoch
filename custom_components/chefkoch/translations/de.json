@@ -116,6 +116,20 @@
         }
       }
     },
+    "save_recipe": {
+      "name": "Rezept merken",
+      "description": "Ein Rezept im eigenen Kochbuch bei Chefkoch speichern, per ID oder Link.",
+      "fields": {
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "Rezept-ID bei Chefkoch"
+        },
+        "url": {
+          "name": "URL",
+          "description": "Link zu einem Chefkoch-Rezept"
+        }
+      }
+    },
     "ingredients": {
       "name": "Zutaten holen",
       "description": "Eine Seite der Zutaten des geladenen Rezepts, kurz genug für ein kleines Display.",
