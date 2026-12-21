@@ -94,6 +94,28 @@
         }
       }
     },
+    "browse": {
+      "name": "Browse recipes",
+      "description": "One page of your cookbook from A to Z, or of a search (own cookbook first, then Chefkoch), short enough for a small screen.",
+      "fields": {
+        "query": {
+          "name": "Search term",
+          "description": "Leave empty for the cookbook"
+        },
+        "letter": {
+          "name": "Letter",
+          "description": "Open the cookbook where this letter starts (A to Z, or # for the rest)"
+        },
+        "page": {
+          "name": "Page",
+          "description": "Which page, from 1"
+        },
+        "per_page": {
+          "name": "Recipes per page",
+          "description": "How many recipes a page has"
+        }
+      }
+    },
     "add_ingredients_to_list": {
       "name": "Add ingredients to list",
       "description": "Add the loaded recipe's ingredients to a to-do list.",

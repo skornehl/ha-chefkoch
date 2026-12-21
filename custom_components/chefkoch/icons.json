@@ -2,6 +2,7 @@
   "services": {
     "load_recipe": { "service": "mdi:chef-hat" },
     "search": { "service": "mdi:magnify" },
+    "browse": { "service": "mdi:book-open-page-variant" },
     "add_ingredients_to_list": { "service": "mdi:cart-plus" }
   }
 }

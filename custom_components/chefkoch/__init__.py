@@ -12,7 +12,18 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 
 from .api import ChefkochError, recipe_id_from
-from .const import ATTR_ENTITY_ID, ATTR_LIMIT, ATTR_QUERY, ATTR_RECIPE_ID, ATTR_URL, DOMAIN
+from .browse import LETTERS, Browser
+from .const import (
+    ATTR_ENTITY_ID,
+    ATTR_LETTER,
+    ATTR_LIMIT,
+    ATTR_PAGE,
+    ATTR_PER_PAGE,
+    ATTR_QUERY,
+    ATTR_RECIPE_ID,
+    ATTR_URL,
+    DOMAIN,
+)
 from .coordinator import CookbookCoordinator, CookingSession
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR]
@@ -22,6 +33,7 @@ PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR]
 class ChefkochData:
     coordinator: CookbookCoordinator
     session: CookingSession
+    browser: Browser
 
 
 type ChefkochConfigEntry = ConfigEntry[ChefkochData]
@@ -32,7 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ChefkochConfigEntry) -> 
     await coordinator.async_config_entry_first_refresh()
     session = CookingSession(hass, entry, coordinator.client)
     await session.async_load()
-    entry.runtime_data = ChefkochData(coordinator, session)
+    entry.runtime_data = ChefkochData(coordinator, session, Browser(coordinator.client))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _register_services(hass)
     return True
@@ -86,6 +98,17 @@ def _register_services(hass: HomeAssistant) -> None:
             r["im_kochbuch"] = r["id"] in own
         return {"results": results}
 
+    async def browse(call: ServiceCall) -> ServiceResponse:
+        data = _data(hass)
+        own = data.coordinator.data or []
+        page, size = call.data[ATTR_PAGE], call.data[ATTR_PER_PAGE]
+        if query := call.data.get(ATTR_QUERY, "").strip():
+            try:
+                return await data.browser.search(own, query, page, size)
+            except ChefkochError as err:
+                raise HomeAssistantError(str(err)) from err
+        return data.browser.cookbook(own, page, size, call.data.get(ATTR_LETTER))
+
     async def add_ingredients(call: ServiceCall) -> None:
         data = _data(hass)
         recipe = data.session.recipe
@@ -117,6 +140,20 @@ def _register_services(hass: HomeAssistant) -> None:
         search,
         schema=vol.Schema(
             {vol.Required(ATTR_QUERY): cv.string, vol.Optional(ATTR_LIMIT, default=10): vol.All(int, vol.Range(1, 50))}
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "browse",
+        browse,
+        schema=vol.Schema(
+            {
+                vol.Optional(ATTR_QUERY): cv.string,
+                vol.Optional(ATTR_LETTER): vol.All(cv.string, vol.Upper, vol.In(list(LETTERS))),
+                vol.Optional(ATTR_PAGE, default=1): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional(ATTR_PER_PAGE, default=8): vol.All(vol.Coerce(int), vol.Range(1, 24)),
+            }
         ),
         supports_response=SupportsResponse.ONLY,
     )

@@ -94,6 +94,28 @@
         }
       }
     },
+    "browse": {
+      "name": "Rezepte blättern",
+      "description": "Eine Seite des Kochbuchs von A bis Z oder einer Suche (erst das eigene Kochbuch, dann Chefkoch), kurz genug für ein kleines Display.",
+      "fields": {
+        "query": {
+          "name": "Suchbegriff",
+          "description": "Leer lassen für das Kochbuch"
+        },
+        "letter": {
+          "name": "Buchstabe",
+          "description": "Öffnet das Kochbuch dort, wo der Buchstabe beginnt (A bis Z oder # für den Rest)"
+        },
+        "page": {
+          "name": "Seite",
+          "description": "Welche Seite, ab 1"
+        },
+        "per_page": {
+          "name": "Rezepte je Seite",
+          "description": "Wie viele Rezepte auf eine Seite kommen"
+        }
+      }
+    },
     "add_ingredients_to_list": {
       "name": "Zutaten auf Einkaufsliste",
       "description": "Schreibt die Zutaten des geladenen Rezepts auf eine To-do-Liste.",

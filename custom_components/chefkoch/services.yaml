@@ -25,6 +25,29 @@ search:
         number:
           min: 1
           max: 50
+browse:
+  fields:
+    query:
+      example: "Kartoffel"
+      selector:
+        text:
+    letter:
+      example: "K"
+      selector:
+        text:
+    page:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: box
+    per_page:
+      default: 8
+      selector:
+        number:
+          min: 1
+          max: 24
 add_ingredients_to_list:
   fields:
     entity_id:

@@ -24,3 +24,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Hassfest validation
         uses: home-assistant/actions/hassfest@master
+
+  tests:
+    name: Tests (Home Assistant ${{ matrix.ha }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest supported version, as in hacs.json and the README badge.
+          - { ha: "2026.1.0", phcc: "0.13.305", python: "3.13", habluetooth: "5.8.0" }
+          - { ha: "2026.10.4", phcc: "0.13.375", python: "3.14", habluetooth: "7.1.2" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      # Each release of the test package pins one Home Assistant version, but not the habluetooth its fixtures patch.
+      - run: >-
+          pip install
+          "pytest-homeassistant-custom-component==${{ matrix.phcc }}"
+          "habluetooth==${{ matrix.habluetooth }}"
+      - run: pytest -q
