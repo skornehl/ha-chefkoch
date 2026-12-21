@@ -3,6 +3,7 @@
     "load_recipe": { "service": "mdi:chef-hat" },
     "search": { "service": "mdi:magnify" },
     "browse": { "service": "mdi:book-open-page-variant" },
+    "save_recipe": { "service": "mdi:heart-plus" },
     "ingredients": { "service": "mdi:format-list-checks" },
     "add_ingredients_to_list": { "service": "mdi:cart-plus" }
   }

@@ -48,6 +48,16 @@ browse:
         number:
           min: 1
           max: 24
+save_recipe:
+  fields:
+    recipe_id:
+      example: "1140221220253617"
+      selector:
+        text:
+    url:
+      example: "https://www.chefkoch.de/rezepte/1140221220253617/Supersaftiger-Apfelkuchen.html"
+      selector:
+        text:
 ingredients:
   fields:
     page:

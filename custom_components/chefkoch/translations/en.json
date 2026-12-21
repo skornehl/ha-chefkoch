@@ -116,6 +116,20 @@
         }
       }
     },
+    "save_recipe": {
+      "name": "Save recipe",
+      "description": "Put a recipe in your cookbook on Chefkoch, by id or link.",
+      "fields": {
+        "recipe_id": {
+          "name": "Recipe id",
+          "description": "Chefkoch recipe id"
+        },
+        "url": {
+          "name": "URL",
+          "description": "Link to a Chefkoch recipe"
+        }
+      }
+    },
     "ingredients": {
       "name": "Get ingredients",
       "description": "One page of the loaded recipe's ingredients, short enough for a small screen.",

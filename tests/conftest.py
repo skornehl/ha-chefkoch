@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.chefkoch.api import ChefkochClient, ChefkochError
+from custom_components.chefkoch.api import ChefkochAuthError, ChefkochClient, ChefkochError
 from custom_components.chefkoch.const import CONF_TOKEN, DOMAIN
 
 TITLES = ["Zwiebelkuchen", "Äpfel im Schlafrock", "Apfelkuchen", "3-Minuten-Eis", "Kartoffelsuppe", "Bratkartoffeln"]
@@ -53,10 +53,15 @@ class FakeChefkoch:
         self.online = [listed(5, "Kartoffelsuppe")] + [listed(i, f"Suppe {i}") for i in range(100, 170)]
         self.instructions = "Kartoffeln schälen.\r\n\r\nAlles 20 bis 25 Minuten kochen."
         self.fail = False
+        self.signed_out = False
+        self.keeps = True
         self.requests: list[tuple[str, dict[str, Any] | None]] = []
 
     async def get(self, path: str, params: dict[str, Any] | None = None, auth: bool = False) -> Any:
         self.requests.append((path, params))
+        if path.endswith("/check"):
+            wanted = params["recipeIds"]
+            return {"results": [{"id": wanted, "containing": any(r["id"] == wanted for r in self.saved)}]}
         if path.startswith("/cookbooks/"):
             return self._part([{"recipe": r, "note": None} for r in self.saved], params)
         if self.fail:
@@ -64,6 +69,16 @@ class FakeChefkoch:
         if path == "/recipes":
             return self._part([{"recipe": r} for r in self.online], params)
         return details(int(path.rsplit("/", 1)[1]), self.instructions)
+
+    async def post(self, path: str, body: dict[str, Any]) -> Any:
+        self.requests.append((path, body))
+        if self.signed_out:
+            raise ChefkochAuthError("HTTP 401")
+        if self.fail:
+            raise ChefkochError("Chefkoch nicht erreichbar")
+        if self.keeps:
+            self.saved += [listed(int(i), f"Suppe {i}") for i in body["recipeIds"]]
+        return {}
 
     @staticmethod
     def _part(results: list[dict[str, Any]], params: dict[str, Any]) -> dict[str, Any]:
@@ -80,7 +95,10 @@ def _custom_integrations(enable_custom_integrations: None) -> None:
 @pytest.fixture
 def chefkoch():
     fake = FakeChefkoch()
-    with patch.object(ChefkochClient, "_get", lambda self, *a, **k: fake.get(*a, **k)):
+    with (
+        patch.object(ChefkochClient, "_get", lambda self, *a, **k: fake.get(*a, **k)),
+        patch.object(ChefkochClient, "_post", lambda self, *a, **k: fake.post(*a, **k)),
+    ):
         yield fake
 
 

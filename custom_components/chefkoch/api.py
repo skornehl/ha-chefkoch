@@ -215,14 +215,20 @@ class ChefkochClient:
         self._token = token.strip() if token else None
 
     async def _get(self, path: str, params: dict | None = None, auth: bool = False) -> Any:
+        return await self._request("GET", path, auth, params=params)
+
+    async def _post(self, path: str, body: dict[str, Any]) -> Any:
+        return await self._request("POST", path, True, json=body)
+
+    async def _request(self, method: str, path: str, auth: bool, **kwargs: Any) -> Any:
         headers = dict(HEADERS)
         if auth:
             if not self._token:
                 raise ChefkochAuthError("Kein Token")
             headers["x-chefkoch-api-token"] = self._token
         try:
-            async with self._session.get(
-                f"{API_BASE}{path}", params=params, headers=headers, timeout=TIMEOUT
+            async with self._session.request(
+                method, f"{API_BASE}{path}", headers=headers, timeout=TIMEOUT, **kwargs
             ) as resp:
                 if resp.status in (401, 403):
                     raise ChefkochAuthError(f"HTTP {resp.status}")
@@ -255,6 +261,16 @@ class ChefkochClient:
             offset += len(results)
             if not results or offset >= int(page.get("count") or 0):
                 return recipes
+
+    async def save(self, recipe_id: str) -> None:
+        """Put a recipe in the Kochbuch, as the heart on the website does, and make sure that it is there."""
+        path = f"/cookbooks/user-{self.user_id}/recipes"
+        await self._post(f"{path}/quick-save", {"recipeIds": [recipe_id]})
+        checked = await self._get(f"{path}/check", {"recipeIds": recipe_id}, auth=True)
+        for entry in checked.get("results") or []:
+            if str(entry.get("id")) == recipe_id and entry.get("containing"):
+                return
+        raise ChefkochError("Chefkoch hat das Rezept nicht gespeichert")
 
     async def recipe(self, recipe_id: str) -> Recipe:
         return parse_recipe(await self._get(f"/recipes/{recipe_id}"))
